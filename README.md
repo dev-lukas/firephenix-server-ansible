@@ -70,7 +70,9 @@ firephenix-server-ansible/
 3. The registry is already reachable at `registry.lukas-roth.dev`.
 4. DNS stays pointed at the same VPS IP, so no DNS cutover is required.
 
-The VPS must resolve `registry.lukas-roth.dev` to an address it can actually reach. If public DNS points that name to a private LAN IP such as `192.168.178.4`, Docker pulls from the VPS will time out. Prefer fixing public DNS to point the registry name at the public homeserver endpoint, with LAN-only DNS overrides handled inside the home network.
+The homeserver proxy only answers the VPS's own address and requires an mTLS client certificate, which the `docker_host` role installs under `/etc/docker/certs.d/` (issued with `scripts/mtls.sh` in homeserver-ansible).
+
+The VPS must resolve `registry.lukas-roth.dev` to an address it can actually reach. If public DNS points that name to a private LAN IP such as `192.168.47.12`, Docker pulls from the VPS will time out. Prefer fixing public DNS to point the registry name at the public homeserver endpoint, with LAN-only DNS overrides handled inside the home network.
 
 If you need a temporary Ansible-managed override, set:
 
@@ -112,6 +114,7 @@ address folders, so the titles used below must stay unique within `Server`.
 | Folder       | Item                      | Fields                                              |
 |--------------|---------------------------|-----------------------------------------------------|
 | `homeserver` | `registry` (Login)        | `password` (shared with the homeserver registry)    |
+| `firephenix` | `registry-client-cert`    | `cert_b64`, `key_b64` (mTLS cert for the registry)  |
 | `firephenix` | `mariadb`                 | `root_password`, `password`                         |
 | `firephenix` | `backend`                 | `secret_key`, `openrouter_api_key`, `vpnapi_api_key`|
 | `firephenix` | `discord`                 | `bot_token`                                         |

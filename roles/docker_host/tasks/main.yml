@@ -97,10 +97,15 @@
       set firephenix_registry_public_ip_override to the public homeserver IP, or set
       firephenix_registry_allow_private_dns=true only if the VPS can route to that private network.
 
+- name: Install the registry mTLS client certificate
+  ansible.builtin.include_tasks: registry_client_cert.yml
+
 - name: Verify private registry endpoint is reachable
   ansible.builtin.uri:
     url: "https://{{ docker_host_registry_url }}/v2/"
     method: GET
+    client_cert: "{{ docker_host_registry_certs_dir }}/client.cert"
+    client_key: "{{ docker_host_registry_certs_dir }}/client.key"
     status_code:
       - 200
       - 401
