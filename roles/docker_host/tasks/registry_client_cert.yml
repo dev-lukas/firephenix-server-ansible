@@ -1,0 +1,33 @@
+---
+# The registry's reverse proxy only talks to clients presenting this certificate.
+- name: Validate registry client certificate is configured
+  ansible.builtin.assert:
+    that:
+      - docker_host_registry_client_cert | length > 0
+      - docker_host_registry_client_key | length > 0
+    fail_msg: >-
+      {{ docker_host_registry_url }} requires an mTLS client certificate.
+      Store it in the Proton Pass item registry-client-cert (fields cert_b64, key_b64).
+  no_log: true
+
+- name: Create Docker client certificate directory for the registry
+  ansible.builtin.file:
+    path: "{{ docker_host_registry_certs_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Install registry client certificate
+  ansible.builtin.copy:
+    dest: "{{ docker_host_registry_certs_dir }}/{{ item.name }}"
+    content: "{{ item.content | trim }}\n"
+    owner: root
+    group: root
+    mode: "{{ item.mode }}"
+  loop:
+    - { name: client.cert, content: "{{ docker_host_registry_client_cert }}", mode: "0644" }
+    - { name: client.key, content: "{{ docker_host_registry_client_key }}", mode: "0600" }
+  loop_control:
+    label: "{{ item.name }}"
+  no_log: true
