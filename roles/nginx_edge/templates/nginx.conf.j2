@@ -26,10 +26,17 @@ http {
 
     access_log /var/log/nginx/access.log main;
 
-    limit_req_zone $binary_remote_addr zone=firephenix_site:10m rate={{ nginx_edge_rate_limit_site }};
-    limit_req_zone $binary_remote_addr zone=firephenix_api:10m rate={{ nginx_edge_rate_limit_api }};
-    limit_req_zone $binary_remote_addr zone=firephenix_assets:10m rate={{ nginx_edge_rate_limit_assets }};
-    limit_conn_zone $binary_remote_addr zone=firephenix_per_ip:10m;
+    # One IPv6 customer owns a whole /64, so limit per /64 instead of per address.
+    map $remote_addr $limit_client_key {
+        default $binary_remote_addr;
+        "~^(?<v6_prefix>[0-9a-f]+:[0-9a-f]+:[0-9a-f]+:[0-9a-f]+):" $v6_prefix;
+        "~^(?<v6_prefix>[0-9a-f]+:[0-9a-f]+:[0-9a-f]+)::" "$v6_prefix:0";
+    }
+
+    limit_req_zone $limit_client_key zone=firephenix_site:10m rate={{ nginx_edge_rate_limit_site }};
+    limit_req_zone $limit_client_key zone=firephenix_api:10m rate={{ nginx_edge_rate_limit_api }};
+    limit_req_zone $limit_client_key zone=firephenix_assets:10m rate={{ nginx_edge_rate_limit_assets }};
+    limit_conn_zone $limit_client_key zone=firephenix_per_ip:10m;
     limit_req_status 429;
     limit_conn_status 429;
 

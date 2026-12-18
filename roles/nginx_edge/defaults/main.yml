@@ -5,6 +5,8 @@ nginx_edge_manage_packages: true
 nginx_edge_manage_bootstrap_certificate: true
 nginx_edge_manage_certbot: true
 nginx_edge_manage_crowdsec: true
+# Config only (acquisition, bouncer chains); safe on live maintenance runs.
+nginx_edge_manage_crowdsec_config: true
 nginx_edge_webroot: "/var/www/letsencrypt"
 nginx_edge_self_signed_days: 365
 

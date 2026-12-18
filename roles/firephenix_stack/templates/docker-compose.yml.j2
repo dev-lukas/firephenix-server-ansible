@@ -35,8 +35,9 @@ services:
       MARIADB_DATABASE: {{ firephenix_db_name }}
     volumes:
       - mariadb_data:/var/lib/mysql
+    mem_limit: {{ firephenix_mariadb_mem_limit }}
     networks:
-      - internal
+      - db
     healthcheck:
       test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
       interval: 10s
@@ -54,8 +55,9 @@ services:
     volumes:
       - valkey_data:/data
       - ./valkey-users.acl:/usr/local/etc/valkey/users.acl:ro
+    mem_limit: {{ firephenix_valkey_mem_limit }}
     networks:
-      - internal
+      - cache
     healthcheck:
       test: ["CMD-SHELL", "REDISCLI_AUTH=\"$${VALKEY_HEALTH_PASSWORD}\" valkey-cli --user \"$${VALKEY_HEALTH_USER}\" ping | grep -q PONG"]
       interval: 5s
@@ -79,9 +81,10 @@ services:
       - "127.0.0.1:{{ firephenix_ts3_port }}:10022"
     volumes:
       - "{{ firephenix_teamspeak_data_dir }}:/var/ts3server"
+    mem_limit: {{ firephenix_teamspeak_mem_limit }}
     networks:
       edge:
-      internal:
+      tsquery:
         aliases:
           - "{{ firephenix_ts3_internal_alias }}"
     healthcheck:
@@ -114,9 +117,11 @@ services:
         condition: service_healthy
       valkey:
         condition: service_healthy
+    mem_limit: {{ firephenix_backend_mem_limit }}
     networks:
       - edge
-      - internal
+      - db
+      - cache
     ports:
       - "127.0.0.1:{{ firephenix_backend_bind_port }}:5000"
 {{ stateless_security() | indent(4, true) }}
@@ -146,9 +151,12 @@ services:
         condition: service_healthy
       teamspeak:
         condition: service_healthy
+    mem_limit: {{ firephenix_bot_mem_limit }}
     networks:
       - edge
-      - internal
+      - db
+      - cache
+      - tsquery
 {{ stateless_security() | indent(4, true) }}
 
   ttt:
@@ -156,8 +164,20 @@ services:
     restart: unless-stopped
     security_opt:
       - no-new-privileges:true
+    # The root entrypoint only chowns /data, starts cron and drops to linuxgsm;
+    # KILL lets init forward SIGTERM to that user for a clean srcds stop.
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+      - SETGID
+      - SETUID
+      - KILL
     init: true
     pids_limit: {{ firephenix_ttt_container_pids_limit }}
+    mem_limit: {{ firephenix_ttt_mem_limit }}
     env_file:
       - .env.ttt
     environment:
@@ -176,13 +196,15 @@ services:
       - "{{ firephenix_ttt_sourcetv_port }}:27020/udp"
     volumes:
       - "{{ firephenix_ttt_data_dir }}:/data"
+    # Runs community Lua, so it only sees Valkey; the backend queries it over cache.
     networks:
-      - edge
-      - internal
+      - gameserver
+      - cache
 
   website:
     image: {{ firephenix_website_image }}
     restart: unless-stopped
+    mem_limit: {{ firephenix_web_mem_limit }}
     networks:
       - edge
     ports:
@@ -192,6 +214,7 @@ services:
   portfolio:
     image: {{ firephenix_portfolio_image }}
     restart: unless-stopped
+    mem_limit: {{ firephenix_web_mem_limit }}
     networks:
       - edge
     ports:
@@ -204,7 +227,19 @@ networks:
     ipam:
       config:
         - subnet: {{ firephenix_docker_edge_ipv6_subnet }}
-  internal:
+  gameserver:
+    enable_ipv6: true
+    ipam:
+      config:
+        - subnet: {{ firephenix_docker_gameserver_ipv6_subnet }}
+  db:
+    internal: true
+  cache:
+    internal: true
+  # TeamSpeak ServerQuery (teamspeak + bot). Keeps the old network name so its
+  # allowlisted subnet is not recreated.
+  tsquery:
+    name: "{{ firephenix_project_name }}_internal"
     internal: true
     ipam:
       config:

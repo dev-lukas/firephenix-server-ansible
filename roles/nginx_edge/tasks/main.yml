@@ -4,3 +4,5 @@
   when: nginx_edge_manage_certbot | bool
 - ansible.builtin.import_tasks: crowdsec.yml
   when: nginx_edge_manage_crowdsec | bool
+- ansible.builtin.import_tasks: crowdsec_config.yml
+  when: nginx_edge_manage_crowdsec_config | bool
