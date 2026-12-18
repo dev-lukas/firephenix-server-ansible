@@ -33,6 +33,8 @@ services:
     environment:
       TZ: Europe/Berlin
       MARIADB_DATABASE: {{ firephenix_db_name }}
+      # Maintenance pulls newer 11.x images; let the entrypoint upgrade system tables.
+      MARIADB_AUTO_UPGRADE: "1"
     volumes:
       - mariadb_data:/var/lib/mysql
     mem_limit: {{ firephenix_mariadb_mem_limit }}
