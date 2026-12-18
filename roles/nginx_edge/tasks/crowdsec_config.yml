@@ -1,0 +1,78 @@
+---
+- name: Configure CrowdSec Nginx acquisition
+  ansible.builtin.copy:
+    dest: /etc/crowdsec/acquis.d/nginx.yaml
+    mode: "0644"
+    content: |
+      filenames:
+        - /var/log/nginx/*.access.log
+        - /var/log/nginx/*.error.log
+        - /var/log/nginx/access.log
+        - /var/log/nginx/error.log
+      labels:
+        type: nginx
+      ---
+      source: journalctl
+      journalctl_filter:
+        - "_SYSTEMD_UNIT=nginx.service"
+      labels:
+        type: syslog
+  notify: Restart crowdsec
+
+# Debian 13 has no /var/log/auth.log (no rsyslog); sshd only logs to the journal.
+- name: Configure CrowdSec SSH acquisition
+  ansible.builtin.copy:
+    dest: /etc/crowdsec/acquis.d/sshd.yaml
+    mode: "0644"
+    content: |
+      source: journalctl
+      journalctl_filter:
+        - "_SYSTEMD_UNIT=ssh.service"
+      labels:
+        type: syslog
+  notify: Restart crowdsec
+
+# Published container ports are DNATed and never reach INPUT, so bans must
+# also sit in DOCKER-USER to cover TeamSpeak and the game server.
+- name: Apply CrowdSec bans to Docker-published ports
+  ansible.builtin.copy:
+    dest: /etc/crowdsec/bouncers/crowdsec-firewall-bouncer.yaml.local
+    mode: "0600"
+    content: |
+      iptables_chains:
+        - INPUT
+        - DOCKER-USER
+  notify: Restart crowdsec firewall bouncer
+
+- name: Create CrowdSec firewall bouncer drop-in directory
+  ansible.builtin.file:
+    path: /etc/systemd/system/crowdsec-firewall-bouncer.service.d
+    state: directory
+    mode: "0755"
+
+# DOCKER-USER only exists once dockerd has started.
+- name: Start CrowdSec firewall bouncer after Docker
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/crowdsec-firewall-bouncer.service.d/after-docker.conf
+    mode: "0644"
+    content: |
+      [Unit]
+      After=docker.service
+      Wants=docker.service
+
+      [Service]
+      Restart=on-failure
+      RestartSec=10
+  notify: Restart crowdsec firewall bouncer
+
+- name: Ensure CrowdSec service is enabled
+  ansible.builtin.systemd:
+    name: crowdsec
+    state: started
+    enabled: true
+
+- name: Ensure CrowdSec firewall bouncer is enabled
+  ansible.builtin.systemd:
+    name: crowdsec-firewall-bouncer
+    state: started
+    enabled: true

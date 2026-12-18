@@ -63,6 +63,7 @@ firephenix_ttt_nightly_restart_script: "{{ firephenix_stack_dir }}/scripts/ttt-n
 firephenix_docker_internal_subnet: "172.30.0.0/24"
 # ULA subnet so published ports DNAT inbound IPv6 into containers; else clients appear as the gateway IP.
 firephenix_docker_edge_ipv6_subnet: "fd42:c0de:9987::/64"
+firephenix_docker_gameserver_ipv6_subnet: "fd42:c0de:2715::/64"
 firephenix_teamspeak_query_allowlist:
   - "127.0.0.1/32"
   - "::1/128"
@@ -76,3 +77,14 @@ firephenix_backend_container_user: "1000:1000"
 firephenix_bot_container_user: "1000:1000"
 firephenix_container_pids_limit: 256
 firephenix_ttt_container_pids_limit: 1024
+
+# Ceilings for a 4 GB host without swap: srcds is the only large consumer and
+# must not be able to starve sshd, the database or TeamSpeak.
+firephenix_ttt_mem_limit: "2560m"
+firephenix_mariadb_mem_limit: "512m"
+firephenix_backend_mem_limit: "384m"
+firephenix_bot_mem_limit: "384m"
+firephenix_teamspeak_mem_limit: "256m"
+firephenix_valkey_mem_limit: "128m"
+# Counts the read-only containers' tmpfs mounts as well.
+firephenix_web_mem_limit: "128m"

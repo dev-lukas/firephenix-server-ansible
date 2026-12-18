@@ -24,6 +24,29 @@
           Do not pass backup or restore variables to it; use playbooks/creation.yml
           only for an intentional rebuild/restore.
 
+    # The database image is updated below; keep a local dump to roll back to.
+    - name: Dump the database before updating images
+      ansible.builtin.shell:
+        cmd: |
+          set -euo pipefail
+          umask 077
+          mkdir -p backups
+          if [ -z "$(docker compose ps -q --status running mariadb)" ]; then
+            echo "mariadb is not running, skipping dump"
+            exit 0
+          fi
+          target="backups/pre-maintenance-$(date -u +%Y%m%dT%H%M%SZ).sql.gz"
+          docker compose exec -T mariadb sh -c \
+            'MYSQL_PWD="$MARIADB_ROOT_PASSWORD" mariadb-dump -uroot --single-transaction --routines --triggers --all-databases' \
+            | gzip > "$target.tmp"
+          mv "$target.tmp" "$target"
+          ls -1t backups/pre-maintenance-*.sql.gz | tail -n +4 | xargs -r rm -f
+        chdir: "{{ firephenix_stack_dir }}"
+        executable: /bin/bash
+      changed_when: false
+      tags:
+        - firephenix_stack
+
     - name: Update apt cache
       ansible.builtin.apt:
         update_cache: true
@@ -66,6 +89,8 @@
           - portfolio
           - ttt
           - teamspeak
+          - mariadb
+          - valkey
         firephenix_stack_start_services: true
       tags:
         - firephenix_stack
