@@ -61,6 +61,13 @@
         autoremove: true
         autoclean: true
 
+    - name: Configure the Docker daemon
+      ansible.builtin.import_role:
+        name: docker_host
+        tasks_from: daemon
+      tags:
+        - docker_daemon
+
     - name: Ensure Docker containers can reach external APIs
       ansible.builtin.import_role:
         name: docker_host
@@ -77,6 +84,9 @@
         - firewall
 
   roles:
+    - role: auto_updates
+      tags:
+        - auto_updates
     - role: ci_deploy_user
       tags:
         - ci_deploy_user

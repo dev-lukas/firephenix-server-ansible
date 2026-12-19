@@ -16,6 +16,10 @@
           "origin=Debian,codename=${distro_codename},label=Debian";
           "origin=Debian,codename=${distro_codename},label=Debian-Security";
           "origin=Debian,codename=${distro_codename}-security,label=Debian-Security";
+          "origin=Debian,codename=${distro_codename}-updates,label=Debian";
+      {% for origin in auto_updates_extra_origins %}
+          "{{ origin }}";
+      {% endfor %}
       };
 
       Unattended-Upgrade::AutoFixInterruptedDpkg "true";
@@ -24,6 +28,8 @@
       Unattended-Upgrade::Remove-New-Unused-Dependencies "true";
       Unattended-Upgrade::Remove-Unused-Dependencies "true";
       Unattended-Upgrade::Automatic-Reboot "{{ 'true' if auto_updates_automatic_reboot else 'false' }}";
+      Unattended-Upgrade::Automatic-Reboot-WithUsers "true";
+      Unattended-Upgrade::Automatic-Reboot-Time "{{ auto_updates_automatic_reboot_time }}";
       Unattended-Upgrade::SyslogEnable "true";
   when: auto_updates_enable | bool
 

@@ -1,4 +1,9 @@
 ---
 auto_updates_enable: true
-auto_updates_automatic_reboot: false
-
+# Third-party repositories that carry the internet-facing daemons.
+auto_updates_extra_origins:
+  - "origin=Docker,label=Docker CE"
+  - "origin=packagecloud.io/crowdsec/crowdsec"
+# Reboot on its own when an update needs it (kernel, libc), at a quiet hour (server local time).
+auto_updates_automatic_reboot: true
+auto_updates_automatic_reboot_time: "05:00"

@@ -29,6 +29,14 @@
     mode: "0664"
   loop: "{{ firephenix_teamspeak_query_allowlist }}"
 
+# The container starts as the ts3server user, so the image entrypoint no longer chowns the data dir.
+- name: Ensure TeamSpeak data belongs to the container user
+  ansible.builtin.file:
+    path: "{{ firephenix_teamspeak_data_dir }}"
+    state: directory
+    owner: "{{ firephenix_teamspeak_container_user.split(':')[0] }}"
+    recurse: true
+
 - name: Require FirePhenix Valkey ACL credentials
   ansible.builtin.assert:
     that:

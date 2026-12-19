@@ -48,6 +48,9 @@
     state: started
     enabled: true
 
+- name: Configure the Docker daemon
+  ansible.builtin.include_tasks: daemon.yml
+
 - name: Configure Docker container egress
   ansible.builtin.include_tasks: egress.yml
 

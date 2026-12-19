@@ -4,7 +4,7 @@ Dedicated Ansible project for rebuilding the existing FirePhenix server as a har
 
 ## Scope
 
-- Harden a fresh Debian 13 host with SSH key-only access, UFW, sysctl tuning, unattended upgrades, and a non-root admin user
+- Harden a fresh Debian 13 host with SSH key-only access, UFW, sysctl tuning, unattended upgrades (Debian, Docker and CrowdSec, with an automatic 05:00 reboot when one is required), and a non-root admin user
 - Install Docker Engine and Docker Compose plugin
 - Install host-level Nginx with CrowdSec protection and no GeoIP blocking
 - Deploy the FirePhenix Docker stack behind host Nginx

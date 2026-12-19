@@ -75,6 +75,10 @@ firephenix_portfolio_bind_port: 8081
 
 firephenix_backend_container_user: "1000:1000"
 firephenix_bot_container_user: "1000:1000"
+# uid:gid of the service user inside the upstream images (mysql, valkey, ts3server).
+firephenix_mariadb_container_user: "999:999"
+firephenix_valkey_container_user: "999:1000"
+firephenix_teamspeak_container_user: "9987:9987"
 firephenix_container_pids_limit: 256
 firephenix_ttt_container_pids_limit: 1024
 
