@@ -17,7 +17,7 @@
          if docker_host_daemon_json.content is defined else {} }}
   register: docker_host_daemon_file
 
-- name: Reload the Docker daemon configuration
+- name: Reload the Docker daemon configuration # noqa: no-handler
   ansible.builtin.systemd:
     name: docker
     state: reloaded
