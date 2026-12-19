@@ -12,6 +12,14 @@ pids_limit: {{ firephenix_container_pids_limit }}
 {% macro web_security() %}
 security_opt:
   - no-new-privileges:true
+# The nginx master starts as root: it binds port 80, chowns its cache dirs and drops to the nginx user.
+cap_drop:
+  - ALL
+cap_add:
+  - CHOWN
+  - SETGID
+  - SETUID
+  - NET_BIND_SERVICE
 read_only: true
 init: true
 tmpfs:
@@ -22,12 +30,19 @@ tmpfs:
   - /var/run:rw,noexec,nosuid,size=8m
 pids_limit: {{ firephenix_container_pids_limit }}
 {% endmacro %}
+{# Data services start as their unprivileged image user, so the root entrypoint and its capabilities are not needed. #}
+{% macro data_security(user) %}
+user: "{{ user }}"
+security_opt:
+  - no-new-privileges:true
+cap_drop:
+  - ALL
+{% endmacro %}
 services:
   mariadb:
     image: mariadb:11
     restart: unless-stopped
-    security_opt:
-      - no-new-privileges:true
+{{ data_security(firephenix_mariadb_container_user) | indent(4, true) }}
     env_file:
       - .env.database
     environment:
@@ -49,8 +64,7 @@ services:
   valkey:
     image: valkey/valkey:8-alpine
     restart: unless-stopped
-    security_opt:
-      - no-new-privileges:true
+{{ data_security(firephenix_valkey_container_user) | indent(4, true) }}
     command: ["valkey-server", "--aclfile", "/usr/local/etc/valkey/users.acl"]
     env_file:
       - .env.valkey
@@ -69,8 +83,7 @@ services:
   teamspeak:
     image: teamspeak:3.13
     restart: unless-stopped
-    security_opt:
-      - no-new-privileges:true
+{{ data_security(firephenix_teamspeak_container_user) | indent(4, true) }}
     environment:
       TS3SERVER_LICENSE: accept
       # SSH-only ServerQuery: the bot speaks SSH (atsq); raw/telnet is retired

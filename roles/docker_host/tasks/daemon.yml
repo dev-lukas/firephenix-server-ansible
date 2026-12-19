@@ -1,0 +1,24 @@
+---
+# Unattended Docker upgrades restart dockerd; live-restore keeps the containers running meanwhile.
+- name: Read the Docker daemon configuration
+  ansible.builtin.slurp:
+    src: /etc/docker/daemon.json
+  register: docker_host_daemon_json
+  failed_when: false
+
+- name: Keep containers running across Docker daemon restarts
+  ansible.builtin.copy:
+    dest: /etc/docker/daemon.json
+    mode: "0644"
+    content: "{{ docker_host_daemon_config | combine({'live-restore': true}) | to_nice_json }}\n"
+  vars:
+    docker_host_daemon_config: >-
+      {{ (docker_host_daemon_json.content | b64decode | from_json)
+         if docker_host_daemon_json.content is defined else {} }}
+  register: docker_host_daemon_file
+
+- name: Reload the Docker daemon configuration
+  ansible.builtin.systemd:
+    name: docker
+    state: reloaded
+  when: docker_host_daemon_file is changed
