@@ -45,8 +45,10 @@ a WireGuard tunnel that the VM opens from home:
 - The firewall in front of the server (Hetzner Cloud Console, not managed here) must
   allow udp/51820 and every game port too, otherwise nothing arrives.
 - Games see the player's real address. CrowdSec bans apply to them too.
-- The VM can only answer players. It cannot open connections to this server, its
-  containers or, through it, the internet.
+- The VM can only answer players and log in to Steam, because Steam publishes the
+  address a game server logs in from and the home address must stay private. The
+  allowed networks are Valve's (`gameserver_tunnel_steam_networks`). It cannot open
+  connections to this server, its containers or, through it, anything else.
 - After a restart of this server, players can connect again within about two and a
   half minutes, once the VM dials in anew.
 

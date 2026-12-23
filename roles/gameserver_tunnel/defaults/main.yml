@@ -8,6 +8,23 @@ gameserver_tunnel_vm_ip: "10.109.0.2"
 gameserver_tunnel_mtu: 1420
 gameserver_tunnel_public_interface: "eth0"
 
+# Valve's networks (AS32590). Steam lists a game server with the address it logs
+# in from, so the VM logs in through here and the home address stays private.
+# These are the only addresses the VM may contact through the VPS. The list must
+# match gameserver_steam_networks in homeserver-ansible.
+gameserver_tunnel_steam_networks:
+  - "155.133.224.0/19"
+  - "162.254.192.0/21"
+  - "185.25.180.0/22"
+  - "146.66.152.0/22"
+  - "205.196.6.0/24"
+  - "103.10.124.0/23"
+  - "103.28.54.0/24"
+  - "45.121.184.0/24"
+  - "192.69.96.0/22"
+  - "208.64.200.0/22"
+  - "208.78.164.0/22"
+
 # Checkout on the controller, next to this repo. Every port of a votable recipe
 # is forwarded; only the active game answers.
 gameserver_tunnel_catalog_dir: "{{ playbook_dir }}/../../firephenix-gameserver-catalog"
