@@ -135,6 +135,7 @@ address folders, so the titles used below must stay unique within `Server`.
 | Folder       | Item                      | Fields                                              |
 |--------------|---------------------------|-----------------------------------------------------|
 | `homeserver` | `gameserver-tunnel`      | `vps_private_key`, `vm_public_key` (shared with homeserver-ansible) |
+| `homeserver` | `gameserver-website`     | `agent_token` (shared with homeserver-ansible)      |
 | `homeserver` | `registry` (Login)        | `password` (shared with the homeserver registry)    |
 | `firephenix` | `registry-client-cert`    | `cert_b64`, `key_b64` (mTLS cert for the registry)  |
 | `firephenix` | `mariadb`                 | `root_password`, `password`                         |
