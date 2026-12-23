@@ -1,0 +1,48 @@
+#!/bin/sh
+# Managed by Ansible (roles/gameserver_tunnel). Sends players from the public
+# game ports to the VM at home and keeps the player's address, so games can ban
+# by IP. The VM may answer players and nothing else: it is the least trusted
+# machine here and must not reach this server or its containers.
+set -eu
+PUB={{ gameserver_tunnel_public_interface }}
+IF={{ gameserver_tunnel_interface }}
+VM={{ gameserver_tunnel_vm_ip }}
+ipt() { iptables -w "$@"; }
+
+down() {
+  ipt -t nat -D PREROUTING -i "$PUB" -m addrtype --dst-type LOCAL -j GAMESERVER 2>/dev/null || true
+  ipt -D DOCKER-USER -j GAMESERVER 2>/dev/null || true
+  ipt -D INPUT -i "$IF" -j DROP 2>/dev/null || true
+  for table in nat filter; do
+    ipt -t "$table" -F GAMESERVER 2>/dev/null || true
+    ipt -t "$table" -X GAMESERVER 2>/dev/null || true
+  done
+}
+
+up() {
+  down
+  ipt -t nat -N GAMESERVER
+  ipt -N GAMESERVER
+  # Exists already when Docker runs; Docker keeps a chain it finds.
+  ipt -N DOCKER-USER 2>/dev/null || true
+
+  # Before UFW, which allows SSH and web on every interface.
+  ipt -I INPUT -i "$IF" -j DROP
+  ipt -A GAMESERVER -i "$IF" -o "$PUB" -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
+  ipt -A GAMESERVER -i "$IF" -j DROP
+{% for port in gameserver_tunnel_game_ports %}
+{%   set number, proto = port.split('/') %}
+  ipt -t nat -A GAMESERVER -p {{ proto }} --dport {{ number }} -j DNAT --to-destination "$VM"
+  ipt -A GAMESERVER -i "$PUB" -o "$IF" -d "$VM" -p {{ proto }} --dport {{ number }} -m conntrack --ctstate DNAT -j ACCEPT
+{% endfor %}
+  ipt -A GAMESERVER -o "$IF" -j DROP
+
+  # Last in DOCKER-USER, so CrowdSec's bans also cover the games.
+  ipt -A DOCKER-USER -j GAMESERVER
+  ipt -t nat -I PREROUTING -i "$PUB" -m addrtype --dst-type LOCAL -j GAMESERVER
+}
+
+case "$1" in
+  up|down) "$1" ;;
+  *) echo "usage: $0 up|down" >&2; exit 2 ;;
+esac

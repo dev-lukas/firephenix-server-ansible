@@ -1,0 +1,71 @@
+---
+# Fails on a broken recipe, before anything on the VPS changes.
+- name: Build the game catalogue on the controller
+  ansible.builtin.command:
+    argv:
+      - "{{ ansible_playbook_python }}"
+      - "{{ gameserver_tunnel_catalog_dir }}/scripts/catalog.py"
+      - build
+      - --out
+      - "{{ gameserver_tunnel_catalog_dir }}/dist"
+  delegate_to: localhost
+  become: false
+  changed_when: false
+
+- name: Collect the ports of all games
+  ansible.builtin.set_fact:
+    gameserver_tunnel_game_ports: >-
+      {{ (lookup('ansible.builtin.file', gameserver_tunnel_catalog_dir ~ '/dist/server/games.json') | from_json).values()
+         | map(attribute='ports') | flatten | unique | sort }}
+
+- name: Install WireGuard
+  ansible.builtin.apt:
+    name: wireguard-tools
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Install the forwarding rules
+  ansible.builtin.template:
+    src: tunnel-firewall.sh.j2
+    dest: /usr/local/sbin/gameserver-tunnel-firewall
+    mode: "0755"
+  notify: Restart gameserver tunnel
+
+- name: Configure the tunnel
+  ansible.builtin.template:
+    src: wg.conf.j2
+    dest: "/etc/wireguard/{{ gameserver_tunnel_interface }}.conf"
+    mode: "0600"
+  no_log: true
+  notify: Restart gameserver tunnel
+
+- name: Create the service override folder
+  ansible.builtin.file:
+    path: "/etc/systemd/system/wg-quick@{{ gameserver_tunnel_interface }}.service.d"
+    state: directory
+    mode: "0755"
+
+# The rules hook into Docker's DOCKER-USER chain, behind the CrowdSec bans.
+- name: Start the tunnel after Docker and the firewall
+  ansible.builtin.copy:
+    dest: "/etc/systemd/system/wg-quick@{{ gameserver_tunnel_interface }}.service.d/order.conf"
+    content: |
+      [Unit]
+      After=docker.service ufw.service crowdsec-firewall-bouncer.service
+    mode: "0644"
+  notify: Restart gameserver tunnel
+
+- name: Let the game server dial in
+  community.general.ufw:
+    rule: allow
+    port: "{{ gameserver_tunnel_port }}"
+    proto: udp
+    comment: "Game server tunnel"
+
+- name: Start the tunnel
+  ansible.builtin.systemd:
+    name: "wg-quick@{{ gameserver_tunnel_interface }}"
+    state: started
+    enabled: true
+    daemon_reload: true

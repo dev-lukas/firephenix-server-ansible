@@ -33,6 +33,23 @@ TeamSpeak is restored into a Docker bind mount from backup and then started as a
 
 The TeamSpeak backup and restore format has been verified on the dev server with a temporary `teamspeak:3.13` container using the real backup archive.
 
+## Community game server
+
+The community game server is a VM at home (`gameserver_vm` in homeserver-ansible).
+Players connect to this VPS, and the `gameserver_tunnel` role forwards them through
+a WireGuard tunnel that the VM opens from home:
+
+- The ports come from the recipes in the `firephenix-gameserver-catalog` checkout
+  next to this repo. Run `ansible-playbook playbooks/gameserver.yml` again after
+  adding a recipe with a new port.
+- Games see the player's real address. CrowdSec bans apply to them too.
+- The VM can only answer players. It cannot open connections to this server, its
+  containers or, through it, the internet.
+- After a restart of this server, players can connect again within about two and a
+  half minutes, once the VM dials in anew.
+
+Routine maintenance does not touch the tunnel.
+
 ## Project Structure
 
 ```text
@@ -47,6 +64,7 @@ firephenix-server-ansible/
 │           └── secrets.yml
 ├── playbooks/
 │   ├── creation.yml
+│   ├── gameserver.yml
 │   └── maintenance.yml
 ├── requirements.txt
 ├── requirements.yml
@@ -58,6 +76,7 @@ firephenix-server-ansible/
     ├── ci_deploy_user/
     ├── docker_host/
     ├── firephenix_stack/
+    ├── gameserver_tunnel/
     ├── nginx_edge/
     ├── restore_backup/
     └── teamspeak_restore/
@@ -113,6 +132,7 @@ address folders, so the titles used below must stay unique within `Server`.
 
 | Folder       | Item                      | Fields                                              |
 |--------------|---------------------------|-----------------------------------------------------|
+| `homeserver` | `gameserver-tunnel`      | `vps_private_key`, `vm_public_key` (shared with homeserver-ansible) |
 | `homeserver` | `registry` (Login)        | `password` (shared with the homeserver registry)    |
 | `firephenix` | `registry-client-cert`    | `cert_b64`, `key_b64` (mTLS cert for the registry)  |
 | `firephenix` | `mariadb`                 | `root_password`, `password`                         |
