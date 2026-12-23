@@ -1,0 +1,12 @@
+---
+# Tunnel and port forwarding for the community game server at home. Run it again
+# after a recipe with a new port was added to the catalogue.
+- name: Connect the community game server
+  hosts: firephenix
+  gather_facts: false
+  pre_tasks:
+    - name: Verify Proton Pass session and SSH agent on the controller
+      ansible.builtin.include_tasks: tasks/secrets_preflight.yml
+      tags: always
+  roles:
+    - role: gameserver_tunnel

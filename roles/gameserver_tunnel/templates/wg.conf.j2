@@ -1,0 +1,13 @@
+# Managed by Ansible (roles/gameserver_tunnel).
+[Interface]
+Address = {{ gameserver_tunnel_vps_ip }}/32
+ListenPort = {{ gameserver_tunnel_port }}
+PrivateKey = {{ secret_gameserver_tunnel_vps_private_key }}
+MTU = {{ gameserver_tunnel_mtu }}
+# Rules first, so the tunnel is never up without them.
+PreUp = /usr/local/sbin/gameserver-tunnel-firewall up
+PostDown = /usr/local/sbin/gameserver-tunnel-firewall down
+
+[Peer]
+PublicKey = {{ secret_gameserver_tunnel_vm_public_key }}
+AllowedIPs = {{ gameserver_tunnel_vm_ip }}/32

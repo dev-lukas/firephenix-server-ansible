@@ -1,0 +1,13 @@
+---
+# WireGuard entrance for the community game server at home. The VM dials in from
+# home; these values must match roles/gameserver_vm in homeserver-ansible.
+gameserver_tunnel_interface: "wg0"
+gameserver_tunnel_port: 51820
+gameserver_tunnel_vps_ip: "10.109.0.1"
+gameserver_tunnel_vm_ip: "10.109.0.2"
+gameserver_tunnel_mtu: 1420
+gameserver_tunnel_public_interface: "eth0"
+
+# Checkout on the controller, next to this repo. Every port of a votable recipe
+# is forwarded; only the active game answers.
+gameserver_tunnel_catalog_dir: "{{ playbook_dir }}/../../firephenix-gameserver-catalog"

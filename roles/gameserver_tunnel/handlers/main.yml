@@ -1,0 +1,6 @@
+---
+- name: Restart gameserver tunnel
+  ansible.builtin.systemd:
+    name: "wg-quick@{{ gameserver_tunnel_interface }}"
+    state: restarted
+    daemon_reload: true
