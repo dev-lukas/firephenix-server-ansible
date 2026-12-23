@@ -42,6 +42,8 @@ a WireGuard tunnel that the VM opens from home:
 - The ports come from the recipes in the `firephenix-gameserver-catalog` checkout
   next to this repo. Run `ansible-playbook playbooks/gameserver.yml` again after
   adding a recipe with a new port.
+- The firewall in front of the server (Hetzner Cloud Console, not managed here) must
+  allow udp/51820 and every game port too, otherwise nothing arrives.
 - Games see the player's real address. CrowdSec bans apply to them too.
 - The VM can only answer players. It cannot open connections to this server, its
   containers or, through it, the internet.
