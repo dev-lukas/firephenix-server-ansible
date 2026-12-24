@@ -1,8 +1,8 @@
 #!/bin/sh
 # Managed by Ansible (roles/gameserver_tunnel). Sends players from the public
 # game ports to the VM at home and keeps the player's address, so games can ban
-# by IP. The VM may answer players and nothing else: it is the least trusted
-# machine here and must not reach this server or its containers.
+# by IP. The VM may answer players and log in to Steam, nothing else: it is the
+# least trusted machine here and must not reach this server or its containers.
 set -eu
 PUB={{ gameserver_tunnel_public_interface }}
 IF={{ gameserver_tunnel_interface }}
@@ -13,6 +13,7 @@ down() {
   ipt -t nat -D PREROUTING -i "$PUB" -m addrtype --dst-type LOCAL -j GAMESERVER 2>/dev/null || true
   ipt -D DOCKER-USER -j GAMESERVER 2>/dev/null || true
   ipt -D INPUT -i "$IF" -j DROP 2>/dev/null || true
+  ipt -t nat -D POSTROUTING -s "$VM" -o "$PUB" -j MASQUERADE 2>/dev/null || true
   for table in nat filter; do
     ipt -t "$table" -F GAMESERVER 2>/dev/null || true
     ipt -t "$table" -X GAMESERVER 2>/dev/null || true
@@ -29,13 +30,21 @@ up() {
   # Before UFW, which allows SSH and web on every interface.
   ipt -I INPUT -i "$IF" -j DROP
   ipt -A GAMESERVER -i "$IF" -o "$PUB" -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
+{% for network in gameserver_tunnel_steam_networks %}
+  ipt -A GAMESERVER -i "$IF" -o "$PUB" -s "$VM" -d {{ network }} -j ACCEPT
+{% endfor %}
   ipt -A GAMESERVER -i "$IF" -j DROP
+  # Steam's answers.
+  ipt -A GAMESERVER -i "$PUB" -o "$IF" -d "$VM" -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
 {% for port in gameserver_tunnel_game_ports %}
 {%   set number, proto = port.split('/') %}
   ipt -t nat -A GAMESERVER -p {{ proto }} --dport {{ number }} -j DNAT --to-destination "$VM"
   ipt -A GAMESERVER -i "$PUB" -o "$IF" -d "$VM" -p {{ proto }} --dport {{ number }} -m conntrack --ctstate DNAT -j ACCEPT
 {% endfor %}
   ipt -A GAMESERVER -o "$IF" -j DROP
+
+  # Only for what the VM starts itself; answers to players keep their addresses.
+  ipt -t nat -A POSTROUTING -s "$VM" -o "$PUB" -j MASQUERADE
 
   # Last in DOCKER-USER, so CrowdSec's bans also cover the games.
   ipt -A DOCKER-USER -j GAMESERVER
