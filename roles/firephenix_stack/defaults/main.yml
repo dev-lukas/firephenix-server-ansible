@@ -27,6 +27,7 @@ firephenix_valkey_ttt_password: "{{ secret_firephenix_valkey_ttt_password | defa
 firephenix_valkey_limiter_password: "{{ secret_firephenix_valkey_limiter_password | default('') }}"
 firephenix_valkey_health_password: "{{ secret_firephenix_valkey_health_password | default('') }}"
 admin_steam_ids: "{{ secret_admin_steam_ids | default([]) }}"
+moderator_steam_ids: "{{ secret_moderator_steam_ids | default([]) }}"
 ttt_gslt: "{{ secret_ttt_gslt | default('') }}"
 ttt_rcon_password: "{{ secret_ttt_rcon_password | default('') }}"
 ttt_server_password: "{{ secret_ttt_server_password | default('') }}"
