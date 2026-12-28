@@ -44,6 +44,7 @@ firephenix_ttt_data_dir: "{{ firephenix_stack_dir }}/data/ttt"
 firephenix_docker_internal_subnet: "172.30.0.0/24"
 
 admin_steam_ids: "{{ secret_admin_steam_ids | default([]) }}"
+moderator_steam_ids: "{{ secret_moderator_steam_ids | default([]) }}"
 ttt_gslt: "{{ secret_ttt_gslt | default('') }}"
 ttt_rcon_password: "{{ secret_ttt_rcon_password | default('') }}"
 ttt_server_password: "{{ secret_ttt_server_password | default('') }}"
